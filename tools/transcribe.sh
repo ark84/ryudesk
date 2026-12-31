@@ -12,7 +12,7 @@ cd "$OUT"
 rm -f audio.*
 # Fast path: YouTube auto-generated Japanese captions, if available.
 BASE="${SRT_OUT%.srt}"
-caption() { yt-dlp "$@" --skip-download --write-subs --write-auto-subs --sub-langs "ja,ja-orig,ja.*" --sub-format srt -o "$BASE" "$URL" >>"$OUT/transcribe.log" 2>&1; }
+caption() { yt-dlp "$@" --skip-download --write-subs --write-auto-subs --sub-langs "ja" --ignore-errors --sub-format srt -o "$BASE" "$URL" >>"$OUT/transcribe.log" 2>&1; }
 if { caption --cookies-from-browser safari; } && ls "$BASE".*.srt >/dev/null 2>&1; then
   mv "$(ls "$BASE".*.srt | head -1)" "$BASE.srt"
   echo "DONE auto captions: $BASE.srt"
