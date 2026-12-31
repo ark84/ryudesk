@@ -5,6 +5,7 @@ set -e
 setopt NULL_GLOB 2>/dev/null || true
 URL="$1"
 SRT_OUT="${2:-$HOME/RyuDeskTranscripts/transcript.srt}"
+SUB_LANG="${3:-ja}"
 [ -z "$URL" ] && { echo "usage: transcribe.sh <url>"; exit 1; }
 OUT=~/RyuDeskTranscripts
 mkdir -p "$OUT"
@@ -12,7 +13,7 @@ cd "$OUT"
 rm -f audio.*
 # Fast path: YouTube auto-generated Japanese captions, if available.
 BASE="${SRT_OUT%.srt}"
-caption() { yt-dlp "$@" --skip-download --write-subs --write-auto-subs --sub-langs "ja" --ignore-errors --sub-format srt -o "$BASE" "$URL" >>"$OUT/transcribe.log" 2>&1; }
+caption() { yt-dlp "$@" --skip-download --write-subs --write-auto-subs --sub-langs "$SUB_LANG" --ignore-errors --sub-format srt -o "$BASE" "$URL" >>"$OUT/transcribe.log" 2>&1; }
 if { caption --cookies-from-browser safari; } && ls "$BASE".*.srt >/dev/null 2>&1; then
   mv "$(ls "$BASE".*.srt | head -1)" "$BASE.srt"
   echo "DONE auto captions: $BASE.srt"

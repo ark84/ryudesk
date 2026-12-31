@@ -26,11 +26,12 @@ struct Settings {
     sub_path: String,
     sub_pos: f64,
     sub_offset: f64,
+    sub_lang: String,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { font_size: 17.0, always_on_top: true, clipboard_listen: true, show_hook: true, lang_vn: false, expanded_w: 440.0, expanded_h: 600.0, collapsed_w: 320.0, collapsed_h: 58.0, sub_style: 0, sub_w: 1100.0, sub_h: 150.0, sub_font: 29.0, sub_path: String::new(), sub_pos: 0.0, sub_offset: 0.0 }
+        Self { font_size: 17.0, always_on_top: true, clipboard_listen: true, show_hook: true, lang_vn: false, expanded_w: 440.0, expanded_h: 600.0, collapsed_w: 320.0, collapsed_h: 58.0, sub_style: 0, sub_w: 1100.0, sub_h: 150.0, sub_font: 29.0, sub_path: String::new(), sub_pos: 0.0, sub_offset: 0.0, sub_lang: "ja".into() }
     }
 }
 
@@ -56,6 +57,7 @@ fn load_settings() -> Settings {
                     "sub_path" => s.sub_path = v.to_string(),
                     "sub_pos" => s.sub_pos = v.parse().unwrap_or(0.0),
                     "sub_offset" => s.sub_offset = v.parse().unwrap_or(0.0),
+                    "sub_lang" => s.sub_lang = v.to_string(),
                     _ => {}
                 }
             }
@@ -69,13 +71,13 @@ fn save_settings(s: &Settings) {
     let _ = std::fs::write(
         bank::config_dir().join("settings.txt"),
         format!(
-            "font_size={}\nalways_on_top={}\nclipboard_listen={}\nshow_hook={}\nlang_vn={}\nexpanded_w={}\nexpanded_h={}\ncollapsed_w={}\ncollapsed_h={}\nsub_style={}\nsub_w={}\nsub_h={}\nsub_font={}\nsub_path={}\nsub_pos={}\nsub_offset={}\n",
+            "font_size={}\nalways_on_top={}\nclipboard_listen={}\nshow_hook={}\nlang_vn={}\nexpanded_w={}\nexpanded_h={}\ncollapsed_w={}\ncollapsed_h={}\nsub_style={}\nsub_w={}\nsub_h={}\nsub_font={}\nsub_path={}\nsub_pos={}\nsub_offset={}\nsub_lang={}\n",
             s.font_size,
             if s.always_on_top { 1 } else { 0 },
             if s.clipboard_listen { 1 } else { 0 },
             if s.show_hook { 1 } else { 0 },
             if s.lang_vn { 1 } else { 0 },
-            s.expanded_w, s.expanded_h, s.collapsed_w, s.collapsed_h, s.sub_style, s.sub_w, s.sub_h, s.sub_font, s.sub_path, s.sub_pos, s.sub_offset
+            s.expanded_w, s.expanded_h, s.collapsed_w, s.collapsed_h, s.sub_style, s.sub_w, s.sub_h, s.sub_font, s.sub_path, s.sub_pos, s.sub_offset, s.sub_lang
         ),
     );
 }
@@ -957,6 +959,7 @@ impl eframe::App for App {
                     if ui.button(if self.transcribe_rx.is_some() { "Transcribing…" } else { "Transcribe link" }).clicked() && self.transcribe_rx.is_none() {
                         let url = clipboard_text().trim().to_string();
                         if url.contains("youtube.com") || url.contains("youtu.be") {
+                            let sub_lang = self.settings.sub_lang.clone();
                             let picked = std::process::Command::new("osascript")
                                 .args(["-e", "POSIX path of (choose file name with prompt \"Save subtitle as\" default name \"transcript.srt\")"])
                                 .output()
@@ -975,7 +978,7 @@ impl eframe::App for App {
                                     .map(|p| p.to_string_lossy().to_string())
                                     .unwrap_or_else(|| "tools/transcribe.sh".to_string());
                                 let out = std::process::Command::new("/bin/zsh")
-                                    .args([&script, &url, &picked])
+                                    .args([&script, &url, &picked, &sub_lang])
                                     .output();
                                 let msg = match out {
                                     Ok(o) if o.status.success() => Ok(format!("Transcript ready — subtitles loaded.\t{picked}")),
@@ -1016,6 +1019,15 @@ impl eframe::App for App {
                         },
                     ));
                 }
+                ui.horizontal_wrapped(|ui| {
+                    ui.label("Subtitle language:");
+                    for lang in ["ja", "en", "vi", "ko", "zh"] {
+                        if ui.selectable_label(self.settings.sub_lang == lang, lang).clicked() {
+                            self.settings.sub_lang = lang.to_string();
+                            save_settings(&self.settings);
+                        }
+                    }
+                });
                 ui.horizontal_wrapped(|ui| {
                     ui.label(if queue::has_api_key() {
                         "Gemini API key: saved (direct engine)"
