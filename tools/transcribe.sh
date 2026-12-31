@@ -30,7 +30,7 @@ else
     || download --cookies-from-browser brave \
     || download --cookies-from-browser edge \
     || download --cookies-from-browser vivaldi \
-    || download --cookies-from-browser chrome
+    || { echo "download failed: YouTube bot-check. Sign in to Safari once, or put cookies.txt in ~/RyuDeskTranscripts"; exit 1; }
 fi
 VAD_ARGS=()
 [ -f ~/.cache/whisper-cpp/ggml-silero-v6.2.0.bin ] && VAD_ARGS=(--vad --vad-model ~/.cache/whisper-cpp/ggml-silero-v6.2.0.bin)
