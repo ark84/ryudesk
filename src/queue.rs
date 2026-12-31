@@ -153,25 +153,26 @@ fn gemini_answer(id: &str, kind: &str, body: &str) {
     let prompt = format!(
         "You answer inside RyuDesk, a Japanese lookup card for a Vietnamese-speaking learner. Explanations in English. Hán Việt reading is only a memory hook, never a quiz. Concise plain text, no markdown headers. First line: \"word reading — hook → simple Vietnamese\".\n\nTask: {task}\n\n{body}"
     );
-    let payload = format!(
-        "{{\"contents\":[{{\"parts\":[{{\"text\":\"{}\"}}]}}]}}",
-        json_escape(&prompt)
-    );
-    let model = std::fs::read_to_string(crate::bank::config_dir().join("model.txt")).map(|m| m.trim().to_string()).ok().filter(|m| !m.is_empty()).unwrap_or_else(|| "gemini-3.5-flash-lite".into());
-    let url = format!("https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent");
+    let cfg = |name: &str| std::fs::read_to_string(crate::bank::config_dir().join(name)).map(|m| m.trim().to_string()).ok().filter(|m| !m.is_empty());
+    let provider = cfg("provider.txt").unwrap_or_else(|| "gemini".into());
+    let openai_compat = provider == "openai-compatible";
+    let model = cfg("model.txt").unwrap_or_else(|| if openai_compat { "gpt-4o-mini".into() } else { "gemini-3.5-flash-lite".into() });
+    let (url, payload, auth) = if openai_compat {
+        let base = cfg("api_base.txt").unwrap_or_else(|| "https://api.openai.com/v1".into());
+        (
+            format!("{}/chat/completions", base.trim_end_matches('/')),
+            serde_json::json!({"model": model, "messages": [{"role": "user", "content": prompt}]}).to_string(),
+            format!("Authorization: Bearer {key}"),
+        )
+    } else {
+        (
+            format!("https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"),
+            format!("{{\"contents\":[{{\"parts\":[{{\"text\":\"{}\"}}]}}]}}", json_escape(&prompt)),
+            format!("x-goog-api-key: {key}"),
+        )
+    };
     let out = std::process::Command::new("curl")
-        .args([
-            "-s",
-            "-X",
-            "POST",
-            &url,
-            "-H",
-            "Content-Type: application/json",
-            "-H",
-            &format!("x-goog-api-key: {key}"),
-            "-d",
-            &payload,
-        ])
+        .args(["-s", "-X", "POST", &url, "-H", "Content-Type: application/json", "-H", &auth, "-d", &payload])
         .output();
     let text = match out {
         Ok(o) => String::from_utf8_lossy(&o.stdout).to_string(),
@@ -182,7 +183,7 @@ fn gemini_answer(id: &str, kind: &str, body: &str) {
     };
     // extract first "text": "..." value
     let answer = (|| -> Option<String> {
-        let start = text.find("\"text\":")? + 7;
+        let start = text.find("\"content\":").map(|i| i + 10).or_else(|| text.find("\"text\":").map(|i| i + 7))?;
         let rest = text[start..].trim_start();
         let rest = rest.strip_prefix('"')?;
         let mut end = 0;
@@ -231,7 +232,7 @@ fn gemini_answer(id: &str, kind: &str, body: &str) {
                 if text.contains("429") || text.contains("RESOURCE_EXHAUSTED") {
                     "★ AI limit hit (429) — wait or daily cap resets midnight Pacific. Offline lookup still works. No auto-retry."
                 } else {
-                    "★ Gemini API error — check key/quota/model.txt in ~/.config/ryudesk. Offline lookup still works."
+                    "★ AI API error — check key/quota/provider.txt/model.txt in ~/.config/ryudesk. Offline lookup still works."
                 },
             );
         }

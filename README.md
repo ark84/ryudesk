@@ -51,11 +51,17 @@ Two levels:
    files (below). Point Muse, ChatGPT, Gemini, or any agent at them
    to build flashcards/lessons. This is the intended split: Gemini
    free tier for instant in-app nuance, your agent for study material.
-2. **In-app chips with another provider:** the engine is isolated in
-   `src/queue.rs` behind `send(kind, body) -> id` / `poll(id)`.
-   Replace the Gemini request function there with your provider's API
-   (OpenAI, Claude, local model, etc.), keep the same interface and
-   cache files, rebuild with `./make-app.sh`. No other file changes.
+2. **In-app chips with another API:** any OpenAI-compatible API
+   works without rebuilding. In `~/.config/ryudesk/` write:
+   - `provider.txt` — one line: `openai-compatible`
+   - `api_base.txt` — e.g. `https://api.openai.com/v1` (default),
+     or your provider/local server base URL
+   - `model.txt` — model name at that provider
+   - `api_key` — paste that provider's key via Settings button
+   Delete `provider.txt` to return to Gemini. AI read region
+   (image OCR) is Gemini-only for now ★. A provider with a
+   non-OpenAI-compatible API needs a code swap in `src/queue.rs`
+   behind `send(kind, body) -> id` / `poll(id)`, then rebuild.
 
 ## YouTube transcription (optional)
 
