@@ -67,10 +67,22 @@ Two levels:
    providers use their own IDs (often with date/version suffixes);
    copy verbatim, one line, no quotes, no spaces. Wrong name =
    API error message in the card; offline lookup unaffected.
-   `provider.txt` accepts exactly two values: `gemini` (default,
-   file may be absent) or `openai-compatible`. `api_base.txt` is
-   the base URL only, e.g. `https://api.openai.com/v1` — the app
-   appends `/chat/completions`. AI read region
+   Field manual (all files in `~/.config/ryudesk/`, one line each,
+   no quotes):
+   - `provider.txt`: exactly `gemini` (default; file may be absent)
+     or `openai-compatible`. Anything else is treated as Gemini.
+   - `model.txt`: exact model ID from provider docs, e.g.
+     `gemini-3.5-flash-lite`, `gpt-4o-mini`. Absent = those defaults.
+   - `api_base.txt`: base URL only, `https://api.openai.com/v1`
+     (default); app appends `/chat/completions`. No trailing path,
+     no key in URL. Ignored for Gemini.
+   - `api_key`: the provider's key, pasted via Settings button.
+     Never commit/share it.
+   Example OpenAI setup: provider.txt=`openai-compatible`,
+   api_base.txt=`https://api.openai.com/v1`, model.txt=`gpt-4o-mini`.
+   Example Gemini setup: delete provider.txt/api_base.txt,
+   model.txt=`gemini-3.5-flash-lite` (or absent).
+   AI read region
    (image OCR) is Gemini-only for now ★. A provider with a
    non-OpenAI-compatible API needs a code swap in `src/queue.rs`
    behind `send(kind, body) -> id` / `poll(id)`, then rebuild.
