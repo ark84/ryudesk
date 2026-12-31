@@ -2,19 +2,23 @@
 
 Floating macOS Japanese lookup app (Rust + egui), mouse-only friendly.
 Offline dictionary with Hán Việt memory hook, example sentences,
-capture-region OCR, clipboard listen, saved words, practice quizzes,
-and a transparent subtitle bar for YouTube transcripts.
+capture-region OCR, clipboard listen, silent saved-word collection,
+Anki export, and a transparent subtitle bar for YouTube transcripts.
 
 ## Features and what they need
 
 | Feature | Needs |
 |---|---|
-| Lookup, Hán Việt hook, examples, saved words | Nothing — works offline |
+| Lookup, Hán Việt hook, examples, Save word | Nothing — works offline |
 | Capture region OCR | macOS Screen Recording permission (grant once) |
-| Clipboard listen | Nothing |
-| Subtitle bar (.srt file) | Nothing |
-| AI chips (nuance / example / practice / translate), AI read region | Free Gemini API key (bring your own) |
-| Transcribe YouTube link | whisper.cpp + yt-dlp + ffmpeg + model (~1.1 GB), see below |
+| Clipboard listen (Pause/Resume button) | Nothing |
+| Subtitle bar (.srt file, tap character to look up) | Nothing |
+| AI chips (nuance / better example / translate), AI read region | Free Gemini API key (bring your own) |
+| Transcribe YouTube link | yt-dlp; auto captions first, whisper.cpp fallback |
+| Export saved words for Anki | Nothing — Settings button writes .tsv |
+
+Save collects silently to plain files for your AI agent / automation;
+there is no saved-words or practice panel to maintain.
 
 ## Build
 
@@ -26,34 +30,59 @@ First Capture click asks for Screen Recording permission; grant it,
 quit and reopen once. The build script creates a stable self-signed
 identity so the grant survives rebuilds.
 
-## AI key (optional)
+## AI key and model (optional)
 
 Get a free key from Google AI Studio, copy it, then in RyuDesk
 Settings click "Paste API key from clipboard". No key = AI chips
-simply wait; core lookup is unaffected. The engine is swappable in
-`src/queue.rs`.
+simply wait; core lookup is unaffected.
+
+Change model without rebuilding: write the model name as one line in
+`~/.config/ryudesk/model.txt`, e.g. `gemini-3.5-flash-lite` (default).
+Delete the file to return to default. On 429 the app shows a plain
+limit message and does not auto-retry; offline lookup still works.
+Free-tier note: prompts/images may be used by Google to improve its
+products — do not AI-read private screenshots.
+
+### Using another AI agent / provider instead of Gemini
+
+Two levels:
+
+1. **Deeper lessons, any agent, no code:** RyuDesk data is plain
+   files (below). Point Muse, ChatGPT, Gemini, or any agent at them
+   to build flashcards/lessons. This is the intended split: Gemini
+   free tier for instant in-app nuance, your agent for study material.
+2. **In-app chips with another provider:** the engine is isolated in
+   `src/queue.rs` behind `send(kind, body) -> id` / `poll(id)`.
+   Replace the Gemini request function there with your provider's API
+   (OpenAI, Claude, local model, etc.), keep the same interface and
+   cache files, rebuild with `./make-app.sh`. No other file changes.
 
 ## YouTube transcription (optional)
 
 ```sh
-tools/setup-whisper.sh   # installs whisper.cpp, yt-dlp, ffmpeg, model
+tools/setup-whisper.sh   # installs whisper.cpp, yt-dlp, ffmpeg, model (~1.1 GB)
 ```
 
-Then copy a YouTube link and click "Transcribe link" in RyuDesk.
-YouTube may demand sign-in cookies; the script tries android_vr,
-then Safari/Firefox/Brave/Edge/Vivaldi/Chrome cookies. Safari
-cookies need Full Disk Access for RyuDesk. A `cookies.txt` in
-`~/RyuDeskTranscripts/` also works — treat it like a password.
+Copy a YouTube link, pick Sub lang (ja/en/vi/ko/zh) beside
+"Transcribe link", click it, choose save name. Order: selected
+language captions (including auto-translate) → ja → en → vi → ko →
+zh → whisper local transcription. Safari cookies need Full Disk
+Access for RyuDesk and YouTube sign-in in Safari. A `cookies.txt`
+in `~/RyuDeskTranscripts/` also works — treat it like a password,
+never commit or share it.
 
 ## Data
 
-Plain files you own: `~/.config/ryudesk/` (bank, settings, practice,
-cache, flags), `~/RyuDeskTranscripts/` (subtitles).
+Plain files you own: `~/.config/ryudesk/` (bank.tsv, settings,
+practice.jsonl, cache.jsonl, flags.jsonl, api_key, model.txt),
+`~/RyuDeskTranscripts/` (subtitles). Anki export: Settings →
+"Export saved words for Anki (.tsv)" — Word/Reading/Hook/Meaning/
+Example/Source columns with Anki import headers.
 
 ## License
 
-Source code is MIT; bundled/derived dictionary data remains under its upstream licenses listed below.
-s / attribution
+Source code is MIT; bundled/derived dictionary data remains under
+its upstream licenses listed below.
 
 - JMdict (EDRDG), CC BY-SA 4.0
 - Tatoeba example sentences, CC BY 2.0 FR
