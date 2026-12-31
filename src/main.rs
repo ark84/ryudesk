@@ -1301,9 +1301,6 @@ impl eframe::App for App {
                     if ui.button("Better example").clicked() {
                         self.ask("better-example");
                     }
-                    if ui.button("Make practice").clicked() {
-                        self.ask("make-practice");
-                    }
                     if !self.queue_kind.is_empty() && ui.button("Regenerate").clicked() {
                         let k = self.queue_kind.clone();
                         self.ask_inner(&k, true);
