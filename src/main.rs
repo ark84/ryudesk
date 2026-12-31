@@ -91,6 +91,7 @@ struct App {
     saved: Vec<Saved>,
     collapsed: bool,
     show_saved: bool,
+    last_click: usize,
     show_settings: bool,
     settings: Settings,
     queue_id: Option<String>,
@@ -183,6 +184,7 @@ impl App {
             saved: bank::load(),
             collapsed: false,
             show_saved: false,
+            last_click: 0,
             show_settings: false,
             settings: load_settings(),
             queue_id: None,
@@ -248,6 +250,7 @@ impl App {
     }
 
     fn lookup_at(&mut self, click: usize) {
+        self.last_click = click;
         if has_japanese(&self.sentence) {
             bank::log(&format!(
             "lookup click={} sentence={:?} codepoints={}",
@@ -784,20 +787,21 @@ impl eframe::App for App {
                     prev.push_str("\n---\n");
                     let _ = std::fs::write(&path, prev);
                     // structured store for later test/flashcard generation
-                    let get = |p: &str| answer.lines().find_map(|l| l.strip_prefix(p)).unwrap_or("").trim().replace('"', "'");
+                    let get = |p: &str| answer.lines().find_map(|l| l.strip_prefix(p)).unwrap_or("").trim().to_string();
                     let parts: Vec<&str> = self.queue_word.split('\t').collect();
                     let (w, r, h, src) = (parts.first().copied().unwrap_or(""), parts.get(1).copied().unwrap_or(""), parts.get(2).copied().unwrap_or(""), parts.get(3).copied().unwrap_or(""));
-                    let rec = format!(
-                        "{{\"word\":\"{w}\",\"reading\":\"{r}\",\"hook\":\"{h}\",\"question\":\"{}\",\"choices\":[\"{}\",\"{}\",\"{}\",\"{}\"],\"answer\":{},\"source_sentence\":\"{}\",\"created\":{}}}\n",
-                        get("Q:"), get("1:"), get("2:"), get("3:"), get("4:"),
-                        get("A:").parse::<usize>().unwrap_or(0),
-                        src.replace('"', "'"),
-                        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
-                    );
+                    let rec = serde_json::json!({
+                        "word": w, "reading": r, "hook": h, "question": get("Q:"),
+                        "choices": [get("1:"), get("2:"), get("3:"), get("4:")],
+                        "answer": get("A:").parse::<usize>().unwrap_or(0),
+                        "source_sentence": src,
+                        "created": std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+                    }).to_string() + "\n";
                     let jpath = bank::config_dir().join("practice.jsonl");
-                    let mut jprev = std::fs::read_to_string(&jpath).unwrap_or_default();
-                    jprev.push_str(&rec);
-                    let _ = std::fs::write(&jpath, jprev);
+                    use std::io::Write;
+                    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&jpath) {
+                        let _ = f.write_all(rec.as_bytes());
+                    }
                     self.answer = Some("Saved to practice data (~/.config/ryudesk/practice.jsonl).".into());
                 } else {
                     self.answer = Some(answer);
@@ -944,6 +948,10 @@ impl eframe::App for App {
             ui.horizontal_wrapped(|ui| {
                 if ui.button(egui::RichText::new("Paste text").size(fs)).clicked() {
                     self.paste();
+                }
+                if ui.button(if self.settings.clipboard_listen { "Pause clipboard" } else { "Resume clipboard" }).clicked() {
+                    self.settings.clipboard_listen = !self.settings.clipboard_listen;
+                    save_settings(&self.settings);
                 }
                 if ui.button(egui::RichText::new("Capture region").size(fs)).clicked() {
                     self.capture();
@@ -1282,8 +1290,7 @@ impl eframe::App for App {
                     }
                     if ui.button("Flag wrong").clicked() {
                         if let Some(e) = self.hits.get(self.selected) {
-                            let line = format!("{{\"word\":\"{}\",\"reading\":\"{}\",\"sentence\":\"{}\"}}\n",
-                                e.word, e.reading, self.sentence.replace('"', "'"));
+                            let line = serde_json::json!({"word": e.word, "reading": e.reading, "sentence": self.sentence}).to_string() + "\n";
                             use std::io::Write;
                             if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true)
                                 .open(bank::config_dir().join("flags.jsonl")) {
@@ -1291,6 +1298,17 @@ impl eframe::App for App {
                             }
                             self.status = format!("Flagged: {}", e.word);
                         }
+                    }
+                });
+                ui.horizontal_wrapped(|ui| {
+                    ui.label("Span:");
+                    if ui.button("◀").clicked() && self.last_click > 0 {
+                        let c = self.last_click - 1;
+                        self.lookup_at(c);
+                    }
+                    if ui.button("▶").clicked() {
+                        let c = self.last_click + 1;
+                        self.lookup_at(c);
                     }
                 });
                 if self.hits.len() > 1 {

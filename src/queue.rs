@@ -32,9 +32,12 @@ fn cache_path(kind: &str, body: &str) -> Option<PathBuf> {
     }
     let word = body.lines().find_map(|l| l.strip_prefix("word: "))?;
     let word = word.split_whitespace().next()?;
+    // context-scoped key: word + hash of full body (reading/sentence)
+    let mut hash: u64 = 1469598103934665603;
+    for b in body.bytes() { hash ^= b as u64; hash = hash.wrapping_mul(1099511628211); }
     let dir = crate::bank::config_dir().join("cache");
     let _ = std::fs::create_dir_all(&dir);
-    Some(dir.join(format!("{word}-{kind}.md")))
+    Some(dir.join(format!("{word}-{kind}-{hash:x}.md")))
 }
 
 pub fn send_force(kind: &str, body: &str) -> Result<String, String> {
@@ -202,18 +205,18 @@ fn gemini_answer(id: &str, kind: &str, body: &str) {
                     let _ = std::fs::write(cp, &a);
                 }
                 // structured cache store for building data / future lookup
-                let field = |p: &str| body.lines().find_map(|l| l.strip_prefix(p)).unwrap_or("").trim().replace('"', "'");
-                let rec = format!(
-                    "{{\"word\":\"{}\",\"kind\":\"{kind}\",\"hook\":\"{}\",\"gloss\":\"{}\",\"sentence\":\"{}\",\"answer\":\"{}\",\"created\":{}}}\n",
-                    field("word: ").split_whitespace().next().unwrap_or(""),
-                    field("hook: "), field("gloss: "), field("sentence: "),
-                    a.replace('\\', " ").replace('"', "'").replace('\n', "\\n"),
-                    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
-                );
+                let field = |p: &str| body.lines().find_map(|l| l.strip_prefix(p)).unwrap_or("").trim().to_string();
+                let rec = serde_json::json!({
+                    "word": field("word: ").split_whitespace().next().unwrap_or(""),
+                    "kind": kind, "hook": field("hook: "), "gloss": field("gloss: "),
+                    "sentence": field("sentence: "), "answer": a,
+                    "created": std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+                }).to_string() + "\n";
                 let jpath = crate::bank::config_dir().join("cache.jsonl");
-                let mut prev = std::fs::read_to_string(&jpath).unwrap_or_default();
-                prev.push_str(&rec);
-                let _ = std::fs::write(&jpath, prev);
+                use std::io::Write;
+                if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&jpath) {
+                    let _ = f.write_all(rec.as_bytes());
+                }
             }
             let _ = std::fs::write(queue_dir().join("inbox").join(format!("{id}.md")), a);
         }
