@@ -181,24 +181,12 @@ fn gemini_answer(id: &str, kind: &str, body: &str) {
             return;
         }
     };
-    // extract first "text": "..." value
     let answer = (|| -> Option<String> {
-        let start = text.find("\"content\":").map(|i| i + 10).or_else(|| text.find("\"text\":").map(|i| i + 7))?;
-        let rest = text[start..].trim_start();
-        let rest = rest.strip_prefix('"')?;
-        let mut end = 0;
-        let bytes = rest.as_bytes();
-        while end < bytes.len() {
-            if bytes[end] == b'\\' {
-                end += 2;
-                continue;
-            }
-            if bytes[end] == b'"' {
-                break;
-            }
-            end += 1;
+        let v: serde_json::Value = serde_json::from_str(&text).ok()?;
+        if let Some(t) = v.pointer("/candidates/0/content/parts/0/text").and_then(|x| x.as_str()) {
+            return Some(t.to_string());
         }
-        Some(json_unescape(&rest[..end]))
+        v.pointer("/choices/0/message/content").and_then(|x| x.as_str()).map(|t| t.to_string())
     })();
     match answer {
         Some(a) if !a.trim().is_empty() => {
