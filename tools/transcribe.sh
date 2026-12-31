@@ -26,7 +26,6 @@ if [ -f "$OUT/cookies.txt" ]; then
 else
   download --cookies-from-browser safari \
     || download --extractor-args "youtube:player_client=android_vr" \
-    || download --cookies-from-browser firefox \
     || { echo "download failed: YouTube bot-check. Sign in to Safari once, or put cookies.txt in ~/RyuDeskTranscripts"; exit 1; }
 fi
 VAD_ARGS=()
