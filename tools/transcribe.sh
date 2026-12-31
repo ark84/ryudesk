@@ -27,9 +27,6 @@ else
   download --cookies-from-browser safari \
     || download --extractor-args "youtube:player_client=android_vr" \
     || download --cookies-from-browser firefox \
-    || download --cookies-from-browser brave \
-    || download --cookies-from-browser edge \
-    || download --cookies-from-browser vivaldi \
     || { echo "download failed: YouTube bot-check. Sign in to Safari once, or put cookies.txt in ~/RyuDeskTranscripts"; exit 1; }
 fi
 VAD_ARGS=()
