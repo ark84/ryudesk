@@ -2,6 +2,7 @@
 # Usage: transcribe.sh <youtube-url>
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 set -e
+setopt NULL_GLOB 2>/dev/null || true
 URL="$1"
 SRT_OUT="${2:-$HOME/RyuDeskTranscripts/transcript.srt}"
 [ -z "$URL" ] && { echo "usage: transcribe.sh <url>"; exit 1; }
