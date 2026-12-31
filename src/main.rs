@@ -956,6 +956,13 @@ impl eframe::App for App {
                 }
             });
             ui.horizontal_wrapped(|ui| {
+                    ui.label("Sub lang:");
+                    for lang in ["ja", "en", "vi", "ko", "zh"] {
+                        if ui.selectable_label(self.settings.sub_lang == lang, lang).clicked() {
+                            self.settings.sub_lang = lang.to_string();
+                            save_settings(&self.settings);
+                        }
+                    }
                     if ui.button(if self.transcribe_rx.is_some() { "Transcribing…" } else { "Transcribe link" }).clicked() && self.transcribe_rx.is_none() {
                         let url = clipboard_text().trim().to_string();
                         if url.contains("youtube.com") || url.contains("youtu.be") {
@@ -1019,15 +1026,6 @@ impl eframe::App for App {
                         },
                     ));
                 }
-                ui.horizontal_wrapped(|ui| {
-                    ui.label("Subtitle language:");
-                    for lang in ["ja", "en", "vi", "ko", "zh"] {
-                        if ui.selectable_label(self.settings.sub_lang == lang, lang).clicked() {
-                            self.settings.sub_lang = lang.to_string();
-                            save_settings(&self.settings);
-                        }
-                    }
-                });
                 ui.horizontal_wrapped(|ui| {
                     ui.label(if queue::has_api_key() {
                         "Gemini API key: saved (direct engine)"
