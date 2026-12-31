@@ -9,6 +9,13 @@ OUT=~/RyuDeskTranscripts
 mkdir -p "$OUT"
 cd "$OUT"
 rm -f audio.wav
+# Fast path: YouTube auto-generated Japanese captions, if available.
+BASE="${SRT_OUT%.srt}"
+if yt-dlp --skip-download --write-auto-subs --sub-langs "ja.*" --sub-format srt -o "$BASE" "$URL" 2>/dev/null && ls "$BASE".*.srt >/dev/null 2>&1; then
+  mv "$(ls "$BASE".*.srt | head -1)" "$BASE.srt"
+  echo "DONE auto captions: $BASE.srt"
+  exit 0
+fi
 download() {
   yt-dlp "$@" -x --audio-format wav --postprocessor-args "ffmpeg:-ac 1 -ar 16000" -o "audio.%(ext)s" "$URL"
 }
