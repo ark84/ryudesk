@@ -12,8 +12,8 @@ cd "$OUT"
 rm -f audio.*
 # Fast path: YouTube auto-generated Japanese captions, if available.
 BASE="${SRT_OUT%.srt}"
-caption() { yt-dlp "$@" --skip-download --write-auto-subs --sub-langs "ja.*" --sub-format srt -o "$BASE" "$URL" 2>/dev/null; }
-if { caption || caption --cookies-from-browser chrome || caption --cookies-from-browser safari || caption --extractor-args "youtube:player_client=android_vr"; } && ls "$BASE".*.srt >/dev/null 2>&1; then
+caption() { yt-dlp "$@" --skip-download --write-auto-subs --sub-langs "ja.*" --sub-format srt -o "$BASE" "$URL" >>"$OUT/transcribe.log" 2>&1; }
+if { caption --cookies-from-browser safari || caption || caption --cookies-from-browser chrome || caption --extractor-args "youtube:player_client=android_vr"; } && ls "$BASE".*.srt >/dev/null 2>&1; then
   mv "$(ls "$BASE".*.srt | head -1)" "$BASE.srt"
   echo "DONE auto captions: $BASE.srt"
   exit 0
@@ -24,8 +24,8 @@ download() {
 if [ -f "$OUT/cookies.txt" ]; then
   download --cookies "$OUT/cookies.txt" || download --extractor-args "youtube:player_client=android_vr"
 else
-  download --extractor-args "youtube:player_client=android_vr" \
-    || download --cookies-from-browser safari \
+  download --cookies-from-browser safari \
+    || download --extractor-args "youtube:player_client=android_vr" \
     || download --cookies-from-browser firefox \
     || download --cookies-from-browser brave \
     || download --cookies-from-browser edge \
