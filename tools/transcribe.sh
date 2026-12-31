@@ -13,7 +13,7 @@ rm -f audio.*
 # Fast path: YouTube auto-generated Japanese captions, if available.
 BASE="${SRT_OUT%.srt}"
 caption() { yt-dlp "$@" --skip-download --write-auto-subs --sub-langs "ja.*" --sub-format srt -o "$BASE" "$URL" >>"$OUT/transcribe.log" 2>&1; }
-if { caption --cookies-from-browser safari || caption || caption --cookies-from-browser chrome || caption --extractor-args "youtube:player_client=android_vr"; } && ls "$BASE".*.srt >/dev/null 2>&1; then
+if { caption --cookies-from-browser safari || caption || caption --extractor-args "youtube:player_client=android_vr"; } && ls "$BASE".*.srt >/dev/null 2>&1; then
   mv "$(ls "$BASE".*.srt | head -1)" "$BASE.srt"
   echo "DONE auto captions: $BASE.srt"
   exit 0
@@ -30,7 +30,6 @@ else
     || download --cookies-from-browser brave \
     || download --cookies-from-browser edge \
     || download --cookies-from-browser vivaldi \
-    || download --cookies-from-browser chrome \
     || { echo "download failed: YouTube bot-check. Sign in to Safari once, or put cookies.txt in ~/RyuDeskTranscripts"; exit 1; }
 fi
 VAD_ARGS=()
