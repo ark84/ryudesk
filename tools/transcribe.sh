@@ -8,7 +8,7 @@ SRT_OUT="${2:-$HOME/RyuDeskTranscripts/transcript.srt}"
 OUT=~/RyuDeskTranscripts
 mkdir -p "$OUT"
 cd "$OUT"
-rm -f audio.wav audio.webm audio.m4a audio.part
+rm -f audio.*
 # Fast path: YouTube auto-generated Japanese captions, if available.
 BASE="${SRT_OUT%.srt}"
 caption() { yt-dlp "$@" --skip-download --write-auto-subs --sub-langs "ja.*" --sub-format srt -o "$BASE" "$URL" 2>/dev/null; }
