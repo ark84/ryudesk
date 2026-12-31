@@ -50,7 +50,10 @@ cookies need Full Disk Access for RyuDesk. A `cookies.txt` in
 Plain files you own: `~/.config/ryudesk/` (bank, settings, practice,
 cache, flags), `~/RyuDeskTranscripts/` (subtitles).
 
-## Licenses / attribution
+## License
+
+Source code is MIT; bundled/derived dictionary data remains under its upstream licenses listed below.
+s / attribution
 
 - JMdict (EDRDG), CC BY-SA 4.0
 - Tatoeba example sentences, CC BY 2.0 FR

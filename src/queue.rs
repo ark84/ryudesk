@@ -157,13 +157,14 @@ fn gemini_answer(id: &str, kind: &str, body: &str) {
         "{{\"contents\":[{{\"parts\":[{{\"text\":\"{}\"}}]}}]}}",
         json_escape(&prompt)
     );
-    let url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
+    let model = std::fs::read_to_string(crate::bank::config_dir().join("model.txt")).map(|m| m.trim().to_string()).ok().filter(|m| !m.is_empty()).unwrap_or_else(|| "gemini-3.5-flash-lite".into());
+    let url = format!("https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent");
     let out = std::process::Command::new("curl")
         .args([
             "-s",
             "-X",
             "POST",
-            url,
+            &url,
             "-H",
             "Content-Type: application/json",
             "-H",
@@ -227,7 +228,11 @@ fn gemini_answer(id: &str, kind: &str, body: &str) {
             ));
             let _ = std::fs::write(
                 queue_dir().join("inbox").join(format!("{id}.md")),
-                "★ Gemini API error — check key/quota in Settings, or answer waits in mailbox.",
+                if text.contains("429") || text.contains("RESOURCE_EXHAUSTED") {
+                    "★ AI limit hit (429) — wait or daily cap resets midnight Pacific. Offline lookup still works. No auto-retry."
+                } else {
+                    "★ Gemini API error — check key/quota/model.txt in ~/.config/ryudesk. Offline lookup still works."
+                },
             );
         }
     }
@@ -250,9 +255,10 @@ pub fn send_ai_read(png_path: &str) -> Result<String, String> {
             "{{\"contents\":[{{\"parts\":[{{\"text\":\"{}\"}},{{\"inline_data\":{{\"mime_type\":\"image/png\",\"data\":\"{}\"}}}}]}}],\"generationConfig\":{{\"thinkingConfig\":{{\"thinkingLevel\":\"minimal\"}}}}}}",
             json_escape(prompt), b64(&img)
         );
-        let url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
+        let model = std::fs::read_to_string(crate::bank::config_dir().join("model.txt")).map(|m| m.trim().to_string()).ok().filter(|m| !m.is_empty()).unwrap_or_else(|| "gemini-3.5-flash-lite".into());
+    let url = format!("https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent");
         let out = std::process::Command::new("curl")
-            .args(["-s","-X","POST",url,"-H","Content-Type: application/json","-H",&format!("x-goog-api-key: {key}"),"-d",&payload])
+            .args(["-s","-X","POST",&url,"-H","Content-Type: application/json","-H",&format!("x-goog-api-key: {key}"),"-d",&payload])
             .output();
         if let Ok(o) = out {
             let text = String::from_utf8_lossy(&o.stdout).to_string();
