@@ -922,9 +922,6 @@ impl eframe::App for App {
                     ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
                 }
                 if !self.collapsed {
-                    if ui.button("Saved").clicked() {
-                        self.show_saved = !self.show_saved;
-                    }
                     if ui.button("Subs").clicked() {
                         self.show_subs = !self.show_subs;
                         if self.show_subs { self.load_subs(); }
@@ -1065,38 +1062,6 @@ impl eframe::App for App {
                 }
                 ui.label("Log: ~/.config/ryudesk/log.txt");
             }
-
-            if self.show_saved {
-                ui.separator();
-                ui.label(egui::RichText::new(format!("Saved ({})", self.saved.len())).strong());
-                let mut changed = false;
-                egui::ScrollArea::vertical().max_height(180.0).show(ui, |ui| {
-                    for s in self.saved.iter_mut() {
-                        ui.horizontal(|ui| {
-                            ui.label(format!("{} {} ×{}", s.word, s.reading, s.count));
-                            for state in ["Seen", "Fuzzy", "Solid"] {
-                                if ui
-                                    .add(
-                                        egui::Button::new(state).fill(if s.state == state {
-                                            egui::Color32::from_rgb(0xf5, 0xe6, 0xa8)
-                                        } else {
-                                            egui::Color32::WHITE
-                                        }),
-                                    )
-                                    .clicked()
-                                {
-                                    s.state = state.into();
-                                    changed = true;
-                                }
-                            }
-                        });
-                    }
-                });
-                if changed {
-                    bank::save_all(&self.saved);
-                }
-            }
-
 
             if !self.sentence.is_empty() {
                 ui.separator();
