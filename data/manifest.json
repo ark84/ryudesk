@@ -1,0 +1,15 @@
+{
+ "built": "2026-12-31",
+ "sources": {
+  "JMdict_e_examp.gz": "15580c241801fd00",
+  "Unihan.zip": "4c93ea9c1f636451",
+  "hanviet.csv": "dd90d59db1265a47"
+ },
+ "licenses": "JMdict CC BY-SA 4.0; Tatoeba CC BY 2.0 FR; hanviet MIT; Unihan Unicode License v3",
+ "entries": 303395,
+ "common_entries": 44459,
+ "with_hook": 227665,
+ "with_example": 44828,
+ "kanji_with_candidates": 5629,
+ "db_bytes": 54611968
+}

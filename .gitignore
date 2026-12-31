@@ -1,0 +1,16 @@
+target/
+gen10k/
+*.db
+api_key
+token
+bank.tsv
+cache/
+practice.jsonl
+cache.jsonl
+flags.jsonl
+settings.txt
+log.txt
+cookies.txt
+audio.wav
+transcript.*
+.DS_Store
