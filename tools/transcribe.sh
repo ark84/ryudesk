@@ -8,7 +8,7 @@ SRT_OUT="${2:-$HOME/RyuDeskTranscripts/transcript.srt}"
 OUT=~/RyuDeskTranscripts
 mkdir -p "$OUT"
 cd "$OUT"
-rm -f audio.wav
+rm -f audio.wav audio.webm audio.m4a audio.part
 # Fast path: YouTube auto-generated Japanese captions, if available.
 BASE="${SRT_OUT%.srt}"
 caption() { yt-dlp "$@" --skip-download --write-auto-subs --sub-langs "ja.*" --sub-format srt -o "$BASE" "$URL" 2>/dev/null; }
@@ -18,7 +18,7 @@ if { caption || caption --cookies-from-browser safari || caption --extractor-arg
   exit 0
 fi
 download() {
-  yt-dlp "$@" -x --audio-format wav --postprocessor-args "ffmpeg:-ac 1 -ar 16000" -o "audio.%(ext)s" "$URL"
+  yt-dlp --no-continue "$@" -x --audio-format wav --postprocessor-args "ffmpeg:-ac 1 -ar 16000" -o "audio.%(ext)s" "$URL"
 }
 if [ -f "$OUT/cookies.txt" ]; then
   download --cookies "$OUT/cookies.txt" || download --extractor-args "youtube:player_client=android_vr"
