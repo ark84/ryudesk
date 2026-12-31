@@ -1068,6 +1068,26 @@ impl eframe::App for App {
                 {
                     save_settings(&self.settings);
                 }
+                if ui.button("Export saved words for Anki (.tsv)").clicked() {
+                    let picked = std::process::Command::new("osascript")
+                        .args(["-e", "POSIX path of (choose file name with prompt \"Export Anki TSV as\" default name \"ryudesk-anki.tsv\")"])
+                        .output().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
+                    if !picked.is_empty() {
+                        let mut out = String::from("#separator:tab\n#html:false\n#columns:Word\tReading\tHook\tMeaning\tExample\tSource\n");
+                        for sv in &self.saved {
+                            let e = self.dict.as_ref().and_then(|d| d.lookup(&sv.word, 0).into_iter().find(|e| e.word == sv.word));
+                            let hook = e.as_ref().and_then(|e| e.hook.clone()).unwrap_or_default();
+                            let gloss = e.as_ref().map(|e| e.gloss.clone()).unwrap_or_default();
+                            let ex = e.as_ref().and_then(|e| e.example_jp.clone()).unwrap_or_default();
+                            let clean = |t: &str| t.replace(['\t', '\n', '\r'], " ");
+                            out.push_str(&format!("{}\t{}\t{}\t{}\t{}\t{}\n", clean(&sv.word), clean(&sv.reading), clean(&hook), clean(&gloss), clean(&ex), clean(&sv.source)));
+                        }
+                        match std::fs::write(&picked, out) {
+                            Ok(()) => self.status = format!("Anki export: {} words -> {picked}", self.saved.len()),
+                            Err(err) => self.status = format!("★ Export failed: {err}"),
+                        }
+                    }
+                }
                 ui.label("Log: ~/.config/ryudesk/log.txt");
             }
 
